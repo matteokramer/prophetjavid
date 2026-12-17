@@ -12,8 +12,10 @@ It writes two things next to this file:
 To change a tea, a price or a sentence, edit it below and run the script again.
 While anything is still in [brackets] or marked as draft, the real pages keep the "draft"
 sticker and ask search engines not to list them. The script prints what is still open.
+
+While GATE is True, every page of the real site first asks for a password (see GATE below).
 """
-import html, json, pathlib, re, shutil
+import hashlib, html, json, pathlib, re, shutil, unicodedata
 
 HERE = pathlib.Path(__file__).parent
 e = html.escape
@@ -31,6 +33,18 @@ DRAFT_PRICE = "" if PRICES_FINAL else " · draft price"
 # they are happy to be on the site. Until then it only shows in the private preview, and it
 # stays out of docs/ and out of the public repository (see .gitignore).
 PORTRAIT_OK = False
+# The password page. Matteo asked on 17 Dec 2026 for a password on the site "for now".
+# While GATE is True, every page of the real site (docs/) shows a password box first and asks
+# search engines not to list it. The one-page preview (index.html) is not affected.
+# What it is: a curtain, not a lock. It keeps ordinary visitors out. The pages are still inside
+# the files, and this repository is public, so anyone who looks at the code can read them.
+# The password is not written anywhere in this repository, only the check value below.
+#   To change it:  python3 tools/set_password.py   then   python3 build.py
+#   To take the password page off again: set GATE = False, then python3 build.py
+GATE = True
+GATE_SALT = "bbc0cf542d77e288"
+GATE_HASH = "ad0b8fbca009c33a829a57fd7522d6553640d9220a919d6c2fe27c0e9268ced4"
+GATE_ROUNDS = 10000
 
 # Where each view lives on the real site. The preview uses the same names as #hashes.
 ROUTES = {
@@ -564,6 +578,142 @@ NOT_FOUND = '''
 PORTRAIT_PENDING = '<p class="hand" style="font-size:40px;transform:rotate(-3deg)">official portrait pending. the brothers are shy.</p>'
 
 
+# ---------------------------------------------------------------------
+# The password page (see GATE at the top)
+# ---------------------------------------------------------------------
+def gate_norm(password):
+    """Forgiving on purpose: capitals, spaces, hyphens, dots and underscores do not matter."""
+    return re.sub(r"[\s\-_.]+", "", unicodedata.normalize("NFKC", password).lower())
+
+
+def gate_check(password, salt=None, rounds=None):
+    """The check value for a password: SHA-256 of salt and password, run GATE_ROUNDS times.
+    The script in GATE_BODY does exactly the same in the browser and compares the two."""
+    digest = hashlib.sha256(f"{salt or GATE_SALT}:{gate_norm(password)}".encode("utf-8")).digest()
+    for _ in range((rounds or GATE_ROUNDS) - 1):
+        digest = hashlib.sha256(digest).digest()
+    return digest.hex()
+
+
+# Goes in the <head>. The style hides everything but the password box until the page is opened.
+# The one-line script opens it straight away for a visitor who already gave the password here.
+GATE_HEAD = '''<style>
+html:not(.open) body > :not(#gate) { display: none !important; }
+html.open #gate { display: none; }
+#gate { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 28px 22px; }
+#gate form { width: min(100%, 430px); text-align: center; }
+#gate .seal { margin: 0 auto 30px; }
+#gate h1 { font-size: 0; }
+#gate .wordmark { color: var(--ink); }
+#gate p { margin-top: 20px; text-wrap: balance; }
+#gate label { display: block; margin-top: 34px; text-align: left; padding-left: 18px; color: var(--ink); }
+#gate .row { display: flex; gap: 10px; margin-top: 8px; }
+#gate input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 12px 18px 10px; border: 1.5px solid var(--ink); border-radius: 999px; background: #fff; color: var(--text); }
+#gate input:focus-visible, #gate .btn:focus-visible { outline: 3px solid var(--saffron); outline-offset: 2px; }
+#gate .msg { min-height: 1.55em; margin-top: 14px; color: var(--tea); }
+#gate .ig { margin-top: 26px; font-size: 14px; color: var(--muted); }
+</style>
+<script>try{if(localStorage.getItem("pj-gate")==="@@HASH@@")document.documentElement.classList.add("open")}catch(e){}</script>
+'''
+
+# Goes first in the <body>. The script checks the password without sending it anywhere,
+# remembers a right answer in this browser, and then takes the password box away.
+GATE_BODY = '''<div id="gate">
+  <form>
+    <span class="seal" aria-hidden="true">PJ</span>
+    <h1>@@WORDMARK@@</h1>
+    <p>Not open yet. If you have the password, come in.</p>
+    <label class="caps" for="gate-pw">Password</label>
+    <div class="row">
+      <input id="gate-pw" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="gate-msg" required autofocus>
+      <button class="btn" type="submit">Come in</button>
+    </div>
+    <p class="msg" id="gate-msg" role="status"></p>
+    <p class="ig">No password? Say hello on Instagram: <a href="@@IG_URL@@">@@@IG@@</a></p>
+    <noscript><p>This page needs JavaScript to check the password.</p></noscript>
+  </form>
+</div>
+<script>
+(function () {
+  var CHECK = "@@HASH@@", SALT = "@@SALT@@", ROUNDS = @@ROUNDS@@;
+  var root = document.documentElement, gate = document.getElementById("gate");
+  if (root.classList.contains("open")) { gate.parentNode.removeChild(gate); return; }
+  var K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+           0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+           0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+           0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+           0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+           0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+           0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+           0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  function sha256(m) {                       /* bytes in, 32 bytes out */
+    var h = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    var l = m.length, n = ((l + 8) >> 6) + 1, b = new Uint8Array(n * 64), w = new Int32Array(64), i, j, o;
+    b.set(m); b[l] = 0x80;
+    b[n * 64 - 4] = (l * 8) >>> 24; b[n * 64 - 3] = (l * 8) >>> 16; b[n * 64 - 2] = (l * 8) >>> 8; b[n * 64 - 1] = l * 8;
+    for (i = 0; i < n; i++) {
+      for (j = 0; j < 16; j++) { o = i * 64 + j * 4; w[j] = b[o] << 24 | b[o + 1] << 16 | b[o + 2] << 8 | b[o + 3]; }
+      for (j = 16; j < 64; j++) {
+        var x = w[j - 15], y = w[j - 2];
+        w[j] = (w[j - 16] + ((x >>> 7 | x << 25) ^ (x >>> 18 | x << 14) ^ (x >>> 3)) + w[j - 7] + ((y >>> 17 | y << 15) ^ (y >>> 19 | y << 13) ^ (y >>> 10))) | 0;
+      }
+      var a = h[0], c = h[1], d = h[2], e = h[3], f = h[4], g = h[5], p = h[6], q = h[7];
+      for (j = 0; j < 64; j++) {
+        var t1 = (q + ((f >>> 6 | f << 26) ^ (f >>> 11 | f << 21) ^ (f >>> 25 | f << 7)) + ((f & g) ^ (~f & p)) + K[j] + w[j]) | 0;
+        var t2 = (((a >>> 2 | a << 30) ^ (a >>> 13 | a << 19) ^ (a >>> 22 | a << 10)) + ((a & c) ^ (a & d) ^ (c & d))) | 0;
+        q = p; p = g; g = f; f = (e + t1) | 0; e = d; d = c; c = a; a = (t1 + t2) | 0;
+      }
+      h[0] = (h[0] + a) | 0; h[1] = (h[1] + c) | 0; h[2] = (h[2] + d) | 0; h[3] = (h[3] + e) | 0;
+      h[4] = (h[4] + f) | 0; h[5] = (h[5] + g) | 0; h[6] = (h[6] + p) | 0; h[7] = (h[7] + q) | 0;
+    }
+    var out = new Uint8Array(32);
+    for (i = 0; i < 8; i++) { out[i * 4] = h[i] >>> 24; out[i * 4 + 1] = h[i] >>> 16; out[i * 4 + 2] = h[i] >>> 8; out[i * 4 + 3] = h[i]; }
+    return out;
+  }
+  function bytes(s) {
+    if (window.TextEncoder) return new TextEncoder().encode(s);
+    s = unescape(encodeURIComponent(s));
+    var b = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+    return b;
+  }
+  function check(password) {
+    if (password.normalize) password = password.normalize("NFKC");
+    var d = sha256(bytes(SALT + ":" + password.toLowerCase().replace(/[\\s\\-_.]+/g, "")));
+    for (var i = 1; i < ROUNDS; i++) d = sha256(d);
+    for (var s = "", j = 0; j < 32; j++) s += (d[j] < 16 ? "0" : "") + d[j].toString(16);
+    return s;
+  }
+  var input = document.getElementById("gate-pw"), msg = document.getElementById("gate-msg");
+  gate.querySelector("form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    if (check(input.value) === CHECK) {
+      try { localStorage.setItem("pj-gate", CHECK); } catch (e) {}
+      root.classList.add("open");
+      gate.parentNode.removeChild(gate);
+      window.scrollTo(0, 0);
+    } else {
+      msg.textContent = "That is not the one. Try again.";
+      input.value = "";
+      input.focus();
+    }
+  });
+})();
+</script>
+'''
+
+
+def gate_parts():
+    """The two pieces of the password page with the current values filled in, or two empty strings."""
+    if not GATE:
+        return "", ""
+    def fill(part):
+        return (part.replace("@@HASH@@", GATE_HASH).replace("@@SALT@@", GATE_SALT)
+                .replace("@@ROUNDS@@", str(GATE_ROUNDS)).replace("@@WORDMARK@@", WORDMARK)
+                .replace("@@IG_URL@@", IG_URL).replace("@@IG@@", IG))
+    return fill(GATE_HEAD), fill(GATE_BODY)
+
+
 def finish(doc, public=False):
     """Last touches shared by both outputs."""
     if public and not PORTRAIT_OK:      # the real site waits for a yes on the portrait
@@ -634,6 +784,7 @@ def localise(doc, root):
 def live_page(title, desc, body, root, url=None, current=None, draft=False, index=True, extra_head=""):
     canonical = f'<link rel="canonical" href="{url}">\n<meta property="og:url" content="{url}">\n' if url else ""
     robots = "" if index else '<meta name="robots" content="noindex">\n'
+    gate_head, gate_body = gate_parts()
     doc = f'''<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -653,9 +804,9 @@ def live_page(title, desc, body, root, url=None, current=None, draft=False, inde
 <link rel="icon" href="{root}favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{root}apple-touch-icon.png">
 {FONT_PRELOADS}<link rel="stylesheet" href="css/site.css">
-{extra_head}</head>
+{gate_head}{extra_head}</head>
 <body>
-{bar(current)}
+{gate_body}{bar(current)}
 <main>
 {body}
 </main>
@@ -682,7 +833,7 @@ def live():
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "index.html").write_text(live_page(
             title, desc, body, root="../" * ROUTES[view].count("/") or "./", url=SITE + ROUTES[view],
-            current="teas" if view in BY_ID else view, draft=draft, index=not draft,
+            current="teas" if view in BY_ID else view, draft=draft, index=not draft and not GATE,
             extra_head=f'<script type="application/ld+json">{about}</script>\n' if view == "home" else ""), encoding="utf-8")
     # The page shown for an address that does not exist. It can be served from any depth, so its links start at "/".
     (out / "404.html").write_text(live_page(
@@ -714,4 +865,7 @@ if __name__ == "__main__":
         for view, what in todo:
             print(f"  {view:14} {what}")
     else:
-        print("\nNothing is open. The real pages have no draft sticker and can be listed by search engines.")
+        print("\nNothing is open. The real pages have no draft sticker" + ("." if GATE else " and can be listed by search engines."))
+    if GATE:
+        print("\nThe password page is ON (GATE = True): every real page asks for the password first and stays")
+        print("out of search engines. It is a curtain, not a lock: the pages are still in the files.")

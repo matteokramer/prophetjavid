@@ -9,6 +9,7 @@ The site for [prophetjavid.com](https://prophetjavid.com). Chinese tea, chosen b
 - `index.html`: a one-page preview of the same content, for looking at a change before it goes out.
 - `css/`, `js/`, `img/`, `fonts/`: what both of them use. `build.py` copies them into `docs/`.
 - `tools/make_brand_images.py`: draws the browser-tab icon and the link-preview picture. Only needed if the name or colours change.
+- `tools/set_password.py`: sets or changes the password of the password page (see below).
 
 ## Changing something
 
@@ -21,6 +22,18 @@ Never edit files inside `docs/` by hand: the next run of `build.py` replaces the
 ## Draft or final
 
 `build.py` prints a list of what is still open: anything in [brackets], notes to the brothers, draft prices, the portrait. While that list is not empty, every page of the real site carries the "draft" sticker and asks search engines not to list it. When the list is empty, both go away by themselves.
+
+## The password page
+
+While `GATE = True` in `build.py`, every page of the real site first asks for a password and stays out of search engines. Matteo asked for it on 17 Dec 2026, for as long as the site is a draft.
+
+It is a curtain, not a lock. It keeps ordinary visitors out, but the pages are still inside the files, and this repository is public, so anyone who looks at the code can read them. Nothing that has to stay secret should rely on it.
+
+- The password is not written in this repository, only a check value. When typing it, capitals, spaces and hyphens do not matter.
+- A browser that has given the right password is not asked again.
+- To change it: run `python3 tools/set_password.py`, then `python3 build.py`, then push. Pick a password that is used nowhere else.
+- To take the password page off: set `GATE = False` in `build.py`, run `python3 build.py`, push.
+- The one-page preview (`index.html`) has no password page.
 
 ## How it is published
 
