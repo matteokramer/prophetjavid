@@ -1,0 +1,6 @@
+# The photo of a person stays out of the public repository until Matteo has said who it is
+# and that they are happy to be shown (see PORTRAIT_OK in build.py).
+img/portrait.jpg
+
+__pycache__/
+.DS_Store
