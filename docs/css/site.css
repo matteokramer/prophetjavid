@@ -84,7 +84,8 @@ main:focus { outline: none; }
 .bar nav a, .bar-r { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; }
 .bar nav a:hover, .bar-r:hover { text-decoration: underline; }
 .bar nav a[aria-current] { text-decoration: underline; }
-.seal { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.seal { display: block; border-radius: 50%; }
+.bar .seal { display: grid; place-items: center; width: 44px; height: 44px; }   /* 44px to tap, on a phone too */
 .seal img { width: 36px; height: 36px; border-radius: 50%; }
 .bar-r { justify-self: end; }
 .bar-r .n, .bar nav a .n { margin-left: 0.6em; }
