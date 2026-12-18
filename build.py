@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Builds the Prophet Javid site from the tea data below.
+"""Builds the Prophet Javid site: one calm pre-order page, plus the legal pages.
 
 Run:  python3 build.py
 
 It writes two things next to this file:
   index.html   the one-page preview. Every view is in one file and the #hash picks the view.
-  docs/        the real site for prophetjavid.com. One page per view, with its own address,
-               title and description, plus sitemap.xml, robots.txt and a 404 page.
-               GitHub Pages publishes this folder (branch main, folder /docs).
+  docs/        the real site for prophetjavid.com: the pre-order page, the four legal pages,
+               a 404 page, sitemap.xml and robots.txt. GitHub Pages publishes this folder
+               (branch main, folder /docs).
 
 To change a tea, a price or a sentence, edit it below and run the script again.
 While anything is still in [brackets] or marked as draft, the real pages keep the "draft"
-sticker and ask search engines not to list them. The script prints what is still open.
+tag and ask search engines not to list them. The script prints what is still open.
 
 While GATE is True, every page of the real site first asks for a password (see GATE below).
 """
@@ -23,16 +23,23 @@ e = html.escape
 # The site's own address. Matteo bought the domain on 17 Dec 2026.
 DOMAIN = "prophetjavid.com"
 SITE = f"https://{DOMAIN}/"
-# The Instagram account, given by Matteo on 17 Dec 2026. Orders happen there.
+# The Instagram account, given by Matteo on 17 Dec 2026.
 IG = "prophetjavid"
 IG_URL = f"https://www.instagram.com/{IG}/"
-# Set to True once Matteo confirms the prices. It removes the "draft price" notes.
+
+# Where pre-orders are sent. On 17 Dec 2026 Matteo asked for a "pre order now" page that sends
+# the order by email. He has not given the address yet. While this is empty, the button still
+# opens an email with the order written out, but with nobody in the "To" line, and the page
+# shows [order email address] where the address belongs.
+ORDER_EMAIL = ""
+
+# Set to True once Matteo confirms the prices and sizes. It removes the "draft price" notes.
 PRICES_FINAL = False
 DRAFT_PRICE = "" if PRICES_FINAL else " · draft price"
-# The photo of the person in the blanket. Set to True once Matteo has said who it is and that
-# they are happy to be on the site. Until then it only shows in the private preview, and it
-# stays out of docs/ and out of the public repository (see .gitignore).
-PORTRAIT_OK = False
+# The company charges VAT (Matteo, 17 Dec 2026). Tea is taken to be at the reduced French rate
+# of 5.5%: that is Claude's reading, to be confirmed by the accountant.
+VAT_NOTE = "incl. VAT (5.5%), excl. postage"
+
 # The password page. Matteo asked on 17 Dec 2026 for a password on the site "for now".
 # While GATE is True, every page of the real site (docs/) shows a password box first and asks
 # search engines not to list it. The one-page preview (index.html) is not affected.
@@ -49,533 +56,389 @@ GATE_ROUNDS = 10000
 # Where each view lives on the real site. The preview uses the same names as #hashes.
 ROUTES = {
     "home": "",
-    "teas": "teas/",
-    "shou-mei": "teas/fuding-shou-mei-white-tea/",
-    "moli": "teas/jasmine-white-tea/",
-    "chenpi": "teas/chenpi-white-tea/",
-    "pu-erh-7571": "teas/ripe-pu-erh-7571/",
-    "labels": "chinese-tea-labels/",
-    "persian-table": "persian-tea-table/",
-    "brothers": "brothers/",
-    "order": "order/",
+    "terms": "terms/",
+    "privacy": "privacy/",
+    "withdrawal": "withdrawal/",
     "legal": "mentions-legales/",
 }
 
-WORDMARK = ('<svg class="wordmark" viewBox="0 0 1000 232" role="img" aria-label="Prophet Javid">'
-            '<text x="0" y="170" font-size="218" textLength="1000" lengthAdjust="spacingAndGlyphs">Prophet Javid</text></svg>')
 
-# ---- the teas. Words on each card are copied from the brothers' handwritten notebook pages. ----
+def euro(n):
+    return f"€{n:.2f}" if round(n * 100) % 100 else f"€{n:.0f}"
+
+
+def todo(text):
+    """Something only Matteo can fill in. Shows in [brackets] with a marker line under it."""
+    return f'<span class="todo">[{e(text)}]</span>'
+
+
+EMAIL_SHOWN = f'<a href="mailto:{e(ORDER_EMAIL)}">{e(ORDER_EMAIL)}</a>' if ORDER_EMAIL else todo("order email address")
+
+# ---------------------------------------------------------------------
+# The teas
+# ---------------------------------------------------------------------
+# The four with photographs. Name, description, brewing, size and price are copied word for word
+# from the brothers' own Instagram posts of 11 Sep 2026 (@prophetjavid). The colour of the dot
+# is the name of the folder Matteo keeps each tea's photos in: BLACK, BLUE, ORANGE, PUER.
+# Open: the sourcing sheet says 15g for the same price where the posts and the notebook pages
+# say 30g. The posts are what the public has seen, so they are used here.
 TEAS = [
-    dict(id="shou-mei", no=1, cover=1, family="white", color="#1A1A1A",
-         name="Fuding White Tea, Shou Mei", year="2016", zh="福鼎白茶 · 寿眉", maker="Chabajie",
-         kind="Aged compressed white tea", origin="Fuding, Fujian", leaf="Fuding Dabai & Dahao",
-         weight="30 g · 6 tablets of 5 g", price="€5", per="per 15 g (3 tablets)",
-         brew=["95°C", "rinse 1×", "10–15 s", "8+ infusions"],
-         card=[("u", "Fuding White Tea – Shou Mei, 2016"), ("u", "Chabajie"), ("p", "Aged compressed white tea"),
-               ("p", "Fuding Dabai & Dahao, Fuding, Fujian"), ("p", "30g (6 × 5g tablets)"),
-               ("p", "95°C · rinse 1x · 10–15s · 8+ infusions"),
-               ("p", "Hay, dried jujube, honey; thick and mellow, faint medicinal depth")],
-         taste="Hay, dried jujube, honey.",
-         pics=[("shou-mei-card", "The handwritten notebook page for the Shou Mei, next to a glass of it"),
-               ("shou-mei-bar", "The pressed white tea bar, scored into squares, on its wrapping paper")],
-         de="Weißer Tee, gepresst und gereift (Shou Mei), 2016. Fuding, Fujian, China. 30 g, 6 Stücke à 5 g.",
-         fr="Thé blanc compressé et vieilli (Shou Mei), 2016. Fuding, Fujian, Chine. 30 g, 6 tablettes de 5 g."),
-    dict(id="moli", no=2, cover=0, family="white", color="#62CDD0",
-         name="Moli White Tea (Jasmine)", year="2024", zh="茉莉白茶", maker="Chabajie",
-         kind="Compressed scented white tea", origin="Fujian", leaf="Fuding Dabai & jasmine flower",
-         weight="30 g tin · 6 tablets of 5 g", price="€6", per="per 15 g (3 tablets)",
-         brew=["95°C", "rinse 1×", "10–15 s", "5–6 infusions"],
-         card=[("u", "Moli White Tea (Jasmin White)"), ("u", "Chabajie, 2024"), ("p", "Compressed scented white tea"),
-               ("p", "Fuding Dabai & jasmin flower, Fujian"), ("p", "30g (6 × 5g tablets)"),
-               ("p", "95°C · rinse 1x · 10–15s · 5–6 infusions"), ("p", "Jasmin, honey, soft hay; light and sweet")],
-         taste="Jasmin, honey, soft hay.",
-         pics=[("moli-card", "The handwritten notebook page for the jasmine white tea, next to a glass of it"),
-               ("moli-tin", "A hand holding the turquoise Chabajie tin with its Chinese label"),
-               ("moli-bar", "The pressed jasmine white tea bar with dried jasmine flowers on top")],
-         de="Weißer Tee mit Jasminblüten, gepresst, 2024. Fujian, China. Dose 30 g, 6 Stücke à 5 g.",
-         fr="Thé blanc au jasmin, compressé, 2024. Fujian, Chine. Boîte de 30 g, 6 tablettes de 5 g."),
-    dict(id="chenpi", no=3, cover=1, family="white", color="#E0702A",
-         name="Chenpi White Tea", year="2016", zh="陈皮白茶", maker="Chabajie",
-         kind="Aged white tea & tangerine peel", origin="Fujian", leaf="Fuding Dabai",
-         weight="30 g · 6 tablets of 5 g", price="€5", per="per 15 g (3 tablets)",
-         brew=["95°C", "rinse 1×", "10–15 s", "6–8 infusions"],
-         card=[("u", "Chenpi White Tea – Chabajie, 2016"), ("p", "Aged white tea & tangerine peel"),
-               ("p", "Fuding Dabai, Fujian"), ("p", "30g (6 × 5g tablets)"),
-               ("p", "95°C · rinse 1x · 10–15s · 6–8 infusions"), ("p", "Dried apricot, honey, wood, citrus peel")],
-         taste="Dried apricot, honey, wood, citrus peel.",
-         pics=[("chenpi-card", "The handwritten notebook page for the chenpi white tea, next to a glass of it"),
-               ("chenpi-bar", "The pressed chenpi white tea bar with one square broken off")],
-         de="Gereifter weißer Tee mit Mandarinenschale (Chenpi), 2016. Fujian, China. 30 g, 6 Stücke à 5 g.",
-         fr="Thé blanc vieilli à l'écorce de mandarine (chenpi), 2016. Fujian, Chine. 30 g, 6 tablettes de 5 g."),
-    dict(id="pu-erh-7571", no=4, cover=0, family="puerh", color="#6B3A1E",
-         name="Ripe Pu-erh 7571", year="2021", zh="中茶 · 熟普洱 · 7571", maker="Zhongcha",
-         kind="Ripe pu-erh", origin="Yunnan", leaf="Recipe 7571",
-         weight="357 g cake", price="€40", per="per cake · €11.20 per 100 g",
-         brew=["100°C", "rinse 2×", "5–10 s", "10+ infusions"],
-         card=[("u", "7571 – Zhongcha, 2021"), ("p", "Ripe pu'er, Yunnan · 357g cake"),
-               ("p", "100°C · rinse 2x · 5–10s · 10+ infusions"), ("p", "Earthy, woody, dark sugar")],
-         taste="Earthy, woody, dark sugar.",
-         pics=[("puerh-card", "The handwritten notebook page for the 7571, next to a glass of dark amber tea"),
-               ("puerh-cake", "The round pu-erh cake, unwrapped, with a tea pick beside it")],
-         de="Pu-Erh-Tee, gereift (Shou), Rezeptur 7571, Zhongcha, 2021. Yunnan, China. Fladen 357 g.",
-         fr="Thé pu-erh fermenté (shou), recette 7571, Zhongcha, 2021. Yunnan, Chine. Galette de 357 g."),
+    dict(id="shou-mei", no=1, color="#1A1A1A", short="Shou Mei 2016",
+         name=("Fuding White Tea", "Shou Mei 2016"), zh="福鼎白茶 · 寿眉", meta="White tea · Fuding, Fujian · 2016",
+         desc="Aged white tea from Fuding, Fujian. Picked 2016, pressed into 5g tablets. Hay, dried jujube, honey — thick and mellow, no bitterness.",
+         brew="95°C, rinse once, 10–15s pours.", lasts="8+ infusions from one tablet.",
+         size="30g (6 × 5g)", price=5, tablets=6, pours=8,
+         pic=("shou-mei-bar", "A pressed bar of white tea, scored into squares with one corner broken off, on its white wrapping paper", "The tea on its wrapping paper"),
+         cards=[("shou-mei-card", "The handwritten notebook page for the Shou Mei, in blue biro, next to a glass of the tea", "The notebook page")]),
+    dict(id="moli", no=2, color="#3FB8C2", short="Moli 2024",
+         name=("Jasmine White Tea", "Moli 2024"), zh="茉莉白茶", meta="Scented white tea · Fuding, Fujian · 2024",
+         desc="Fuding white tea scented with real jasmine flower. Not flavoured — scented the traditional way. Jasmine, honey, soft hay.",
+         brew="95°C, rinse once, 10–15s pours.", lasts="5–6 infusions.",
+         size="30g (6 × 5g)", price=6, tablets=6, pours=5,
+         pic=("moli-bar", "A pressed bar of jasmine white tea with dried jasmine flowers on top, on its white wrapping paper", "The tea on its wrapping paper"),
+         cards=[("moli-card", "The handwritten notebook page for the jasmine white tea, in blue biro, next to a glass of the tea", "The notebook page"),
+                ("moli-tin", "A hand holding the small turquoise tin the tea comes in, with its Chinese label", "The tin")]),
+    dict(id="chenpi", no=3, color="#E0702A", short="Chenpi 2016",
+         name=("Orange Peel White Tea", "Chenpi 2016"), zh="陈皮白茶", meta="White tea and tangerine peel · Fuding, Fujian · 2016",
+         desc="Aged Fuding white tea pressed with aged tangerine peel. Dried apricot, wood, honey, a bright citrus lift. The peel gives it a warm medicinal edge.",
+         brew="95°C, rinse once, 10–15s pours.", lasts="6–8 infusions.",
+         size="30g (6 × 5g)", price=5, tablets=6, pours=6,
+         pic=("chenpi-bar", "A pressed bar of white tea with tangerine peel, one square broken off, on its white wrapping paper", "The tea on its wrapping paper"),
+         cards=[("chenpi-card", "The handwritten notebook page for the chenpi white tea, in blue biro, next to a glass of the tea", "The notebook page")]),
+    dict(id="pu-erh-7571", no=4, color="#6B3A1E", short="7571 Ripe Pu'er",
+         name=("Zhongcha 7571", "Ripe Pu'er"), zh="中茶 · 熟普洱 · 7571", meta="Ripe pu'er · Yunnan",
+         desc="One of the benchmark ripe pu'er recipes. Earthy, woody, dark sugar. Thick and smooth, no bitterness — the easiest entry into pu'er there is.",
+         brew="Boiling water, rinse twice, 5–10s pours.", lasts="10+ infusions.",
+         size="357g cake", price=40, grams=357,
+         pic=("puerh-cake", "A round, dark cake of pu'er tea, unwrapped on its pleated white paper, with a tea pick beside it", "The cake, unwrapped, with its pick"),
+         cards=[("puerh-card", "The handwritten notebook page for the 7571, in blue biro, next to a glass of dark amber tea", "The notebook page")]),
 ]
-VAULT = [
-    dict(no=5, family="white", name="Yunnan White Tea", zh="云南白茶", spec="White tea · Yunnan · 70 g", price="€15", per="per 70 g"),
-    dict(no=6, family="puerh", name="Raw Pu-erh 7741", zh="中茶 · 生普洱 · 7741", spec="Raw pu-erh · Zhongcha · 2024 · 357 g cake", price="€30", per="per cake"),
-    dict(no=7, family="puerh", name="Raw Pu-erh 7541", zh="中茶 · 生普洱 · 7541", spec="Raw pu-erh · Zhongcha · 2021 · 357 g cake", price="€60", per="per cake"),
-    dict(no=8, family="puerh", name="Raw Pu-erh 8921", zh="中茶 · 生普洱 · 8921", spec="Raw pu-erh · Zhongcha · 2007 · 380 g cake", price="€120", per="per cake"),
-    dict(no=9, family="puerh", name="Raw Pu-erh, Grade A", zh="中茶 · 生普洱 · 甲级", spec="Raw pu-erh · Zhongcha · 2010 · 380 g cake", price="€120", per="per cake"),
+# The five without photographs or posts yet. Names, sizes and prices are from Matteo's sourcing
+# sheet ("Sajan Sourcing 0.25"), so the prices are drafts too.
+MORE = [
+    dict(id="yunnan-white", no=5, name="Yunnan White Tea", zh="云南白茶", spec="White tea · Yunnan", size="70g", price=15),
+    dict(id="raw-7741", no=6, name="Zhongcha 7741, Raw Pu'er", zh="中茶 · 生普洱 · 7741", spec="Raw pu'er · Yunnan · 2024", size="357g cake", price=30),
+    dict(id="raw-7541", no=7, name="Zhongcha 7541, Raw Pu'er", zh="中茶 · 生普洱 · 7541", spec="Raw pu'er · Yunnan · 2021", size="357g cake", price=60),
+    dict(id="raw-8921", no=8, name="Zhongcha 8921, Raw Pu'er", zh="中茶 · 生普洱 · 8921", spec="Raw pu'er · Yunnan · 2007", size="380g cake", price=120),
+    dict(id="raw-grade-a", no=9, name="Zhongcha Grade A, Raw Pu'er", zh="中茶 · 生普洱 · 甲级", spec="Raw pu'er · Yunnan · 2010", size="380g cake", price=120),
 ]
-BY_ID = {t["id"]: t for t in TEAS}
+GREY = "#9A9BA6"            # the dot of a tea that has no photograph yet
+# Places inside the pre-order page that other pages and the bar can point at.
+ANCHORS = ["top", "teas", "more", "slip", "how", "prophet"] + [t["id"] for t in TEAS]
 
 
-def tea_card(t):
-    tags = "".join(f'<span class="pill">{e(x)}</span>' for x in (t["year"], t["origin"], t["weight"].split(" · ")[0]))
-    return f'''<li><a class="prophecy" href="#{t["id"]}">
-      <img src="img/{t["pics"][t["cover"]][0]}.jpg" alt="{e(t["pics"][t["cover"]][1])}" loading="lazy" width="1050" height="1400">
-      <span class="meta"><span class="name"><small>Prophecy N°{t["no"]}</small>{e(t["name"])}</span>
-      <span class="tags">{tags}</span></span></a></li>'''
+def data(t, name, color):
+    """What the slip needs to know about a tea. The page's script reads it from here."""
+    return (f'data-tea="{t["id"]}" data-no="N°{t["no"]}" data-name="{e(name)}" data-size="{e(t["size"])}" '
+            f'data-price="{t["price"]}" data-color="{color}"')
 
 
-def cat_row(t):
-    return f'''<li data-family="{t["family"]}" data-pic="yes"><a class="row" href="#{t["id"]}">
-      <span class="no">({t["no"]})</span>
-      <span class="nm"><span class="dot" style="--c:{t["color"]}"></span>{e(t["name"])}<small>{e(t["zh"])} · {e(t["taste"])}</small></span>
-      <span class="sp">{e(t["kind"])}<br>{e(t["maker"])} · {e(t["year"])} · {e(t["origin"])}<br>{e(t["weight"])}</span>
-      <span class="pr">{e(t["price"])}<small>{e(t["per"])}</small></span>
-      <img class="th" src="img/{t["pics"][-1][0]}.jpg" alt="" loading="lazy" width="96" height="96"></a></li>'''
+def qty(t, name):
+    return (f'<span class="qty" data-for="{t["id"]}" role="group" aria-label="How many of {e(name)}">'
+            '<button type="button" class="q-minus" aria-label="One less">−</button><output>0</output>'
+            '<button type="button" class="q-plus" aria-label="One more">+</button></span>')
 
 
-def vault_row(v):
-    return f'''<li data-family="{v["family"]}" data-pic="no"><div class="row">
-      <span class="no">({v["no"]})</span>
-      <span class="nm">{e(v["name"])}<small>{e(v["zh"])}</small></span>
-      <span class="sp">{e(v["spec"])}</span>
-      <span class="pr">{e(v["price"])}<small>{e(v["per"])}</small></span>
-      <span class="th none">portrait<br>pending</span></div></li>'''
+def figure(cls, pic, n, eager=False):
+    name, alt, caption = pic
+    load = 'fetchpriority="high"' if eager else 'loading="lazy" decoding="async"'
+    return (f'<figure class="{cls}"><img src="img/{name}.jpg" alt="{e(alt)}" width="1050" height="1400" {load}>'
+            f'<figcaption class="caps"><b>Fig. {n}</b><span>{e(caption)}</span></figcaption></figure>')
 
 
-def tea_view(i, t):
-    prev_t, next_t = TEAS[i - 1], TEAS[(i + 1) % len(TEAS)]
-    card = "".join(f'<p><u>{e(x)}</u></p>' if k == "u" else f'<p>{e(x)}</p>' for k, x in t["card"])
-    pics = "".join(f'<figure class="photo"><img src="img/{f}.jpg" alt="{e(a)}" loading="lazy" width="1050" height="1400"></figure>' for f, a in t["pics"])
-    brew = "".join(f'<span class="pill">{e(b)}</span>' for b in t["brew"])
+def tea_block(i, t):
+    if "tablets" in t:      # the brothers' own numbers: so many tablets, so many pours from each
+        cents = round(100 * t["price"] / (t["tablets"] * t["pours"]))
+        per = f'About {cents} cents a pour <span class="fine">{t["tablets"]} tablets × {t["pours"]} pours</span>'
+    else:
+        per = f'{euro(100 * t["price"] / t["grams"])} per 100g'
+    cards = "".join(figure("card", c, n + 2) for n, c in enumerate(t["cards"]))
     return f'''
-<section class="view" id="v-{t["id"]}" data-tea>
-  <div class="tea">
-    <div class="spec">
-      <a class="crumb caps" href="#teas">← All the teas</a>
-      <p class="caps"><span class="dot" style="--c:{t["color"]}"></span>Prophecy N°{t["no"]}</p>
-      <h1 class="grand">{e(t["name"])}, {e(t["year"])}</h1>
-      <p class="zh">{e(t["zh"])}</p>
-      <dl>
-        <div><dt>What</dt><dd>{e(t["kind"])}</dd></div>
-        <div><dt>Maker</dt><dd>{e(t["maker"])}</dd></div>
-        <div><dt>From</dt><dd>{e(t["origin"])}, China</dd></div>
-        <div><dt>Leaf</dt><dd>{e(t["leaf"])}</dd></div>
-        <div><dt>Weight</dt><dd>{e(t["weight"])}</dd></div>
-      </dl>
-      <p class="price">{e(t["price"])}<small>{e(t["per"])}{DRAFT_PRICE}</small></p>
-      <a class="btn" href="#order">Order Prophecy N°{t["no"]}</a>
-    </div>
-    <div class="pics">{pics}</div>
-    <div class="side">
-      <h2 class="grand">The card, <em>typed up.</em></h2>
-      <div class="card">{card}</div>
-      <div class="brew" aria-label="How to brew it">{brew}</div>
-      <div class="langs">
-        <p lang="de"><b>DE</b>{e(t["de"])}</p>
-        <p lang="fr"><b>FR</b>{e(t["fr"])}</p>
-      </div>
-      <div class="next caps">
-        <a href="#{prev_t["id"]}">← N°{prev_t["no"]}</a>
-        <a href="#{next_t["id"]}">N°{next_t["no"]} {e(next_t["name"])} →</a>
-      </div>
-    </div>
-  </div>
-</section>'''
+      <article class="tea" id="{t["id"]}" {data(t, ", ".join(t["name"]), t["color"])}>
+        {figure("tea-pic", t["pic"], 1, eager=(i == 0))}
+        <div class="label">
+          <p class="caps meta"><span>N°{t["no"]}</span><span class="dot" style="--c:{t["color"]}"></span><span>{e(t["meta"])}</span></p>
+          <h3><span>{e(t["name"][0])}</span><span>{e(t["name"][1])}</span></h3>
+          <p class="zh" lang="zh-Hans">{t["zh"]}</p>
+          <p class="desc">{e(t["desc"])}</p>
+          <dl class="facts">
+            <div><dt>Brew</dt><dd>{e(t["brew"])}</dd></div>
+            <div><dt>Lasts</dt><dd>{e(t["lasts"])}</dd></div>
+            <div><dt>Size</dt><dd>{e(t["size"])}</dd></div>
+            <div><dt>Price</dt><dd>{euro(t["price"])} <span class="fine">{VAT_NOTE}{DRAFT_PRICE}</span></dd></div>
+            <div><dt>That is</dt><dd>{per}</dd></div>
+          </dl>
+          <div class="order-row"><span class="caps">Pre-order</span>{qty(t, t["short"])}<span class="caps">× {e(t["size"].split(" (")[0])}</span></div>
+          <div class="cards">{cards}</div>
+        </div>
+      </article>'''
 
 
-TICK = ["Prophecy N°4: ripe pu-erh 7571", "Every label read aloud", "No web shop. Send a DM",
-        "France, Germany, Austria", "Written in blue biro", "One prophet, one brother", "Tea from China, post from France"]
-ticker = "".join(f"<span>{e(x)}</span>" for x in TICK * 2)
+def more_row(t):
+    return (f'<li {data(t, t["name"], GREY)}><span class="caps">N°{t["no"]}</span>'
+            f'<span class="nm">{e(t["name"])}<span class="zh" lang="zh-Hans">{t["zh"]}</span></span>'
+            f'<span class="spec">{e(t["spec"])} · {e(t["size"])}</span><span class="pr">{euro(t["price"])}</span>{qty(t, t["name"])}</li>')
 
-PICKS = [("Black tea, strong, maybe sugar", "pu-erh-7571"), ("Jasmine tea at the restaurant", "moli"),
-         ("Earl Grey", "chenpi"), ("Nothing yet. I'm curious", "shou-mei")]
-picks = "".join(
-    f'''<li><a href="#{tid}"><span class="if">If you drink</span><span class="q">{e(q)}</span>
-    <span class="then"><span class="caps"><span class="dot" style="--c:{BY_ID[tid]["color"]}"></span>Prophecy N°{BY_ID[tid]["no"]}</span>
-    <strong>{e(BY_ID[tid]["name"])}</strong>{e(BY_ID[tid]["taste"])}</span></a></li>''' for q, tid in PICKS)
 
+def index_row(t):
+    return (f'<li><a href="#{t["id"]}"><span class="caps">N°{t["no"]}</span><span class="dot" style="--c:{t["color"]}"></span>'
+            f'<span class="caps nm">{e(t["short"])}</span><span class="caps">{euro(t["price"])}</span></a></li>')
+
+
+COUNTRIES = ["France", "Germany", "Austria", "Somewhere else"]
+MORE_PRICES = f'{euro(min(t["price"] for t in MORE))} to {euro(max(t["price"] for t in MORE))}'
+
+# =====================================================================
+# The pre-order page
+# =====================================================================
+# Whose words are whose:
+#   - "Tea by Javid" is the name on the Instagram profile. "Pre-order now" is what Matteo asked for.
+#   - The haiku is Bashō's (1644-1694), out of copyright. It is shown in Japanese, with the reading
+#     and a plain word-for-word English line by Claude. The English in the Instagram bio ("A monk
+#     sips morning tea...") is Robert Hass's translation of 1994, which is still in copyright,
+#     so it is not copied here. To use it, ask the publisher, and credit "translated by Robert Hass".
+#   - The tea descriptions, "Who wants tea?" and "The prophet himself" are the brothers' own, from Instagram.
+#   - Everything else is a plain draft by Claude for the brothers to rewrite.
 HOME = f'''
-<section class="view on" id="v-home">
-  <div class="hero">
-    <h1 class="sr">Prophet Javid</h1>
-    {WORDMARK}
-    <p class="hand est">&amp; brother.</p>
-    <div class="grid">
-      <div class="say">
-        <p class="grand">The leaves <em>have been read.</em></p>
-        <p class="plain">By Javid, who lives in China and finds the tea. Matteo, the brother, posts it from France and writes every label by hand, because the ones on the tins are in Chinese. So far the prophecy covers France, Germany and Austria.</p>
-        <p class="cta"><a class="btn" href="#teas">See the teas</a><a class="btn ghost" href="#order">How to order</a></p>
-      </div>
-      <figure class="shot">
-        <div class="photo tilt-r"><img src="img/shou-mei-card.jpg" alt="A notebook page with handwritten tea notes in blue ink, beside a glass of pale tea on a white sheet" width="1050" height="1400"></div>
-        <figcaption class="hand">the prophecies. it's a notebook. →</figcaption>
-      </figure>
+<div class="view on" id="v-home">
+<section class="hero" id="top">
+  <p class="caps hero-tl">Chinese tea, N°1 to N°{MORE[-1]["no"]}</p>
+  <h1 class="statement">Tea by Javid.<br>Pre-order now.</h1>
+  <div class="hero-br">
+    <div>
+      <p class="caps"><span class="lamp" aria-hidden="true"></span>Pre-orders are open</p>
+      <p class="caps">Posted from France {todo("dispatch date")}</p>
+    </div>
+    <a class="btn" href="#teas">Pre-order now</a>
+  </div>
+  <figure class="hero-pic"><img src="img/javid-hand.jpg" alt="The name Javid, handwritten in blue biro on paper, lit amber through a glass of tea" width="1080" height="1080" fetchpriority="high"></figure>
+  <div class="haiku">
+    <p class="jp" lang="ja">朝茶飲む<br>僧静かなり<br>菊の花</p>
+    <div class="haiku-en">
+      <p class="caps">Bashō, at Shōzui Temple</p>
+      <p class="romaji" lang="ja-Latn">asacha nomu / sō shizukanari / kiku no hana</p>
+      <p class="gloss">Morning tea. The monk drinking it is quiet. Chrysanthemums in flower.</p>
     </div>
   </div>
+  <p class="caps hero-tr"><a href="{IG_URL}">Instagram: @{IG}</a></p>
+</section>
 
-  <div class="ticker" aria-hidden="true"><div>{ticker}</div></div>
-
-  <div class="band night">
-    <div class="presents"><p class="sr">Prophet Javid presents nine teas from China.</p>
-      <div class="row" aria-hidden="true"><span>Prophet Javid</span><span>presents</span></div><div class="row" aria-hidden="true"><span>Nine</span><span>teas</span></div><div class="row" aria-hidden="true"><span>F</span><span>R</span><span>O</span><span>M</span><span>&nbsp;</span><span>C</span><span>H</span><span>I</span><span>N</span><span>A</span></div>
-      <p class="sub">Four have had their portrait taken. The other five are waiting their turn.</p></div>
-    <ul class="prophecies">{"".join(tea_card(t) for t in TEAS)}</ul>
-    <div class="more"><p class="grand">All nine, <em>as foretold.</em></p><a class="btn" href="#teas">Open the list</a></div>
-  </div>
-
-  <div class="band accounts">
-    <div class="grid">
-      <div class="say">
-        <h2 class="grand">The prophecy, <em>with a receipt.</em></h2>
-        <p>One cake of ripe pu-erh is 357 g. At 5 g a pot that is 71 pots, and each pot gets refilled ten times or more. We typed it up so you can check.</p>
-      </div>
-      <div class="receipt tilt-r">
-        <h3>Prophet Javid<br>Accounts Dept.</h3>
-        <hr>
-        <dl><dt>Prophecy N°4</dt><dd>Ripe pu-erh 7571</dd><dt>1 cake, 357 g</dt><dd>€ 40.00</dd><dt>per 100 g</dt><dd>€ 11.20</dd><dt>pots per cake (5 g each)</dt><dd>71</dd><dt>infusions per pot</dt><dd>10+</dd></dl>
-        <hr>
-        <dl class="total"><dt>Per pot</dt><dd>€ 0.56</dd></dl>
-        <hr>
-        <span class="hand">the accounts dept. is one spreadsheet.</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="band label">
-    <div class="grid">
-      <figure class="shot">
-        <div class="photo tilt-l"><img src="img/moli-tin.jpg" alt="A hand holding a turquoise tea tin with a Chinese label" loading="lazy" width="1050" height="1400"></div>
-        <b style="left:59%;top:35.5%">1</b><b style="left:37%;top:45%">2</b><b style="left:60%;top:66%">3</b>
-      </figure>
-      <div class="say">
-        <h2 class="grand">We read the label <em>so you don't have to.</em></h2>
-        <ol class="notes">
-          <li><span class="n">1</span><span class="zh">茶八戒</span><span>Chá Bājiè. The maker. They print CHABAJIE underneath, which helps.</span></li>
-          <li><span class="n">2</span><span class="zh">茉莉白茶</span><span>Mòlì báichá. Jasmine white tea.</span></li>
-          <li><span class="n">3</span><span class="zh">净含量 30克</span><span>Net weight 30 g. The small print says 5 g × 6 pieces. You break one off like chocolate.</span></li>
-        </ol>
-        <a class="btn ghost" href="#labels">Chinese tea, read aloud</a>
-      </div>
-    </div>
-  </div>
-
-  <div class="band pick">
-    <h2 class="grand">Tell us what you drink. <br><em>Javid predicts the rest.</em></h2>
-    <ul>{picks}</ul>
-  </div>
-
-  <div class="band order">
-    <h2 class="grand">There is no web shop. <em>There is a DM.</em></h2>
-    <ol class="steps">
-      <li><span class="num">1</span><strong>Say "tea".</strong>Comment it under any post by <a href="{IG_URL}">@{IG}</a> on Instagram, or send a DM.</li>
-      <li><span class="num">2</span><strong>A brother answers.</strong>With what is in stock, the total and the postage. No bots. There are only two of us.</li>
-      <li><span class="num">3</span><strong>Pay, then post.</strong>PayPal or bank transfer. We pack it and post it from France.</li>
-    </ol>
-    <p class="foot"><a class="btn" href="{IG_URL}">Message @{IG}</a><a class="btn ghost" href="#order">The full procedure</a><span class="hand">no bots. two brothers.</span></p>
-  </div>
-
-  <div class="band persian">
-    <div class="grid">
-      <div class="say"><h2 class="grand">The Persian <em>tea table.</em></h2></div>
-      <div class="txt">
-        <p>In our family tea comes in a small glass, with a sugar cube or a stick of nabat, which is rock sugar with saffron in it. You can see the colour. That is half the point.</p>
-        <p>We serve Chinese tea the same way. Nobody has stopped us yet.</p>
-        <a class="btn" href="#persian-table">Set the table</a>
-      </div>
-    </div>
-  </div>
-
-  <div class="band bros">
-    <div class="grid">
-      <figure class="shot"><!--portrait--><div class="photo tilt-l"><img src="img/portrait.jpg" alt="Someone wrapped in a brown blanket, drinking through a metal straw and looking at the camera" loading="lazy" width="720" height="960"><figcaption class="hand">one of us, off duty. (that's mate. we know.)</figcaption></div><!--/portrait--></figure>
-      <div class="say">
-        <h2 class="grand">A prophet <em>and a brother.</em></h2>
-        <ul class="pair">
-          <li><span class="who">Javid</span><span><em>The prophet</em>Lives in China. Reads the leaves: finds the tea, tastes it first, writes down what it is.</span></li>
-          <li><span class="who">Matteo</span><span><em>The brother</em>Answers the DMs, writes the labels by hand, goes to the post office.</span></li>
+<section class="sec" id="teas">
+  <header class="sec-head">
+    <p class="caps"><span class="n">(1)</span>The teas</p>
+    <h2>Four teas with their notebook pages, and five more without photographs yet.</h2>
+    <p class="caps side">N°1 to N°{MORE[-1]["no"]}</p>
+  </header>
+  <div class="cols">
+    <nav class="index" aria-label="The teas">
+      <ol>
+        {"".join(index_row(t) for t in TEAS)}
+        <li class="more-link"><a href="#more"><span class="caps">N°{MORE[0]["no"]}–{MORE[-1]["no"]}</span><span></span><span class="caps nm">Five more</span><span class="caps">{MORE_PRICES}</span></a></li>
+      </ol>
+      <p class="caps index-note">Prices {VAT_NOTE}.{"" if PRICES_FINAL else " Draft prices."}</p>
+    </nav>
+    <div class="objects">
+      {"".join(tea_block(i, t) for i, t in enumerate(TEAS))}
+      <div class="more" id="more">
+        <div class="more-head"><p class="caps"><span class="n">N°{MORE[0]["no"]}–{MORE[-1]["no"]}</span>Also in the notebook</p><p class="caps">No photographs yet{DRAFT_PRICE}s</p></div>
+        <ul class="more-list">
+          {"".join(more_row(t) for t in MORE)}
         </ul>
-        <p>About the name: Javid is the real first name of the brother in China. The prophet part is about tea. Javid says you will like it, and then you do.</p>
-        <p><a class="btn ghost" href="#brothers">Meet the brothers</a></p>
       </div>
     </div>
   </div>
-</section>'''
+</section>
 
-TEAS_VIEW = f'''
-<section class="view" id="v-teas">
-  <div class="page-head">
-    <h1 class="grand">The teas, <em>as foretold.</em></h1>
-    <p>Nine teas, all from China, all chosen by Javid. Each one gets a number, a notebook page and, eventually, a portrait. Prices are per item as listed.</p>
-  </div>
-  <div class="filters" role="group" aria-label="Filter the teas">
-    <button type="button" data-f="all" aria-pressed="true">All nine</button>
-    <button type="button" data-f="white" aria-pressed="false" style="--f:#BFEDEE">White tea</button>
-    <button type="button" data-f="puerh" aria-pressed="false" style="--f:#E7C3A4">Pu-erh</button>
-    <button type="button" data-f="pic" aria-pressed="false" style="--f:#F3D27F">With a portrait</button>
-  </div>
-  <ul class="cat" id="cat">{"".join(cat_row(t) for t in TEAS)}{"".join(vault_row(v) for v in VAULT)}</ul>
-</section>'''
-
-LABELS = '''
-<section class="view" id="v-labels">
-  <div class="page-head">
-    <a class="crumb caps" href="#home">← Home</a>
-    <h1 class="grand">Chinese tea, <em>read aloud.</em></h1>
-    <p>Our teas arrive packed and labelled in Chinese. We leave the labels on and translate them here, one word at a time. This page grows with every tin.</p>
-  </div>
-  <div class="prose">
-    <aside><div class="photo tilt-r"><img src="img/moli-tin.jpg" alt="The turquoise Chabajie jasmine white tea tin" loading="lazy" width="1050" height="1400"><figcaption class="hand">exhibit A.</figcaption></div></aside>
-    <div>
-      <h2>Words on our tins</h2>
-      <ul class="gloss">
-        <li><span class="zh">白茶</span><span class="py">báichá</span><span>White tea. Picked, withered, dried. Very little else is done to it.</span></li>
-        <li><span class="zh">福鼎</span><span class="py">Fúdǐng</span><span>A town in Fujian province. Where our white teas come from.</span></li>
-        <li><span class="zh">寿眉</span><span class="py">Shòu Méi</span><span>A white tea made from the bigger, later leaves. Ours was pressed and aged since 2016.</span></li>
-        <li><span class="zh">茉莉</span><span class="py">mòlì</span><span>Jasmine. The flowers are laid on the tea so it takes the scent.</span></li>
-        <li><span class="zh">陈皮</span><span class="py">chénpí</span><span>Aged tangerine peel.</span></li>
-        <li><span class="zh">普洱</span><span class="py">pǔ'ěr</span><span>Pu-erh. Tea from Yunnan, usually pressed into a cake and kept for years.</span></li>
-        <li><span class="zh">熟 / 生</span><span class="py">shú / shēng</span><span>Ripe or raw. Ripe pu-erh is dark and ready to drink. Raw is brighter and changes as it ages.</span></li>
-        <li><span class="zh">中茶</span><span class="py">Zhōngchá</span><span>The maker of our pu-erh cakes. It is short for China Tea.</span></li>
-        <li><span class="zh">甲级</span><span class="py">jiǎ jí</span><span>Grade A.</span></li>
-        <li><span class="zh">净含量</span><span class="py">jìng hánliàng</span><span>Net weight.</span></li>
-        <li><span class="zh">克</span><span class="py">kè</span><span>Grams. 30克 is 30 g.</span></li>
-      </ul>
-    </div>
-    <div>
-      <h2>How to read a pu-erh number</h2>
-      <p>Pu-erh cakes are named like bus routes. 7571 is three facts in a row.</p>
-      <div class="digits">
-        <div><b>75</b>The recipe dates from 1975.</div>
-        <div><b>7</b>The grade of leaf used. Lower numbers mean smaller leaves.</div>
-        <div><b>1</b>The factory. 1 is Kunming.</div>
+<section class="sec" id="slip">
+  <header class="sec-head">
+    <p class="caps"><span class="n">(2)</span>Your pre-order</p>
+    <h2>“Who wants tea?”</h2>
+  </header>
+  <div class="cols">
+    <div class="slip-wrap">
+      <div class="slip" data-email="{e(ORDER_EMAIL)}">
+        <div class="slip-top"><span class="caps">Pre-order slip</span><span class="caps">Prophet Javid</span></div>
+        <p class="slip-empty">Nothing on the slip yet. Add a tea with the + next to it.</p>
+        <ul class="slip-lines" hidden></ul>
+        <div class="slip-total"><span class="caps">Total<small>incl. VAT (5.5%), before postage</small></span><strong data-total>€0</strong></div>
+        <div class="slip-to"><label class="caps" for="slip-country">Send to</label>
+          <select id="slip-country">{"".join(f"<option>{c}</option>" for c in COUNTRIES)}</select></div>
+        <div class="slip-actions">
+          <a class="btn" data-send href="mailto:{e(ORDER_EMAIL)}?subject=Pre-order">Send by email</a>
+          <button class="btn ghost" type="button" data-copy>Copy the order</button>
+          <a class="btn ghost" data-copy data-ig="{IG}" href="{IG_URL}" target="_blank" rel="noopener">Send on Instagram instead</a>
+        </div>
+        <p class="slip-msg" role="status"></p>
+        <p class="slip-nojs">To pre-order, write to {EMAIL_SHOWN} or send a message to <a href="{IG_URL}">@{IG}</a> on Instagram with the numbers of the teas you want and how many of each.</p>
       </div>
-      <p class="hand" style="margin-top:16px">Javid, check this one before we print it.</p>
+      <p class="slip-fine">The slip writes the email and you send it. A pre-order is a request, not a purchase: we reply with what is available, the total with postage, the dispatch date and how to pay.</p>
+      <p class="slip-fine">The email goes to {EMAIL_SHOWN}, from your own mail app. This page sends nothing and keeps nothing.</p>
     </div>
   </div>
-</section>'''
+</section>
 
-PERSIAN = '''
-<section class="view" id="v-persian-table">
-  <div class="page-head">
-    <a class="crumb caps" href="#home">← Home</a>
-    <h1 class="grand">The Persian <em>tea table.</em></h1>
-    <p>We sell Chinese tea and we drink it the way we were raised to. Here is the table, piece by piece.</p>
+<section class="sec" id="how">
+  <header class="sec-head">
+    <p class="caps"><span class="n">(3)</span>How it works</p>
+    <h2>What happens after you send it.</h2>
+  </header>
+  <div class="cols">
+    <ol class="steps">
+      <li><span class="caps">1</span><h3>You send the slip.</h3><p>By email, with your name and address added. An Instagram message works too.</p></li>
+      <li><span class="caps">2</span><h3>We reply with the total.</h3><p>What is available, postage to your country, and the dispatch date. Nothing is paid before that.</p></li>
+      <li><span class="caps">3</span><h3>You pay, we confirm.</h3><p>By {todo("PayPal or bank transfer")}. The order is made when the payment arrives, and we confirm it by email.</p></li>
+      <li><span class="caps">4</span><h3>The tea is posted from France.</h3><p>{todo("dispatch time after payment")}, by {todo("carrier")}, with tracking. To France, Germany and Austria {todo("other countries")}.</p></li>
+    </ol>
+    <p class="after">You have 14 days after the tea arrives to change your mind. Sealed tea that has been opened cannot be returned. The details are in the <a href="#terms">terms of sale</a>.</p>
   </div>
-  <div class="prose">
-    <aside><p class="hand" style="font-size:40px;transform:rotate(-3deg)">photo of our actual table goes here. glass, nabat, the lot.</p></aside>
-    <div>
-      <h2>The glass</h2>
-      <p>Small, clear, no handle. You hold it by the rim. The tea should be the colour of the 7571 in our photos, or you send it back to the kitchen.</p>
-    </div>
-    <div>
-      <h2>Nabat</h2>
-      <p>Rock sugar grown on a stick or a string, often yellow from saffron. You stir it in, or you just leave it in the glass and let it do its work.</p>
-    </div>
-    <div>
-      <h2>The sugar cube</h2>
-      <p>The other school. The cube goes between your teeth and the tea goes through it. We are both still bad at it.</p>
-    </div>
-    <div>
-      <h2>What we pour</h2>
-      <p>Ripe pu-erh is the one that behaves most like the black tea of the Persian table: dark, round, good with sugar. Start with Prophecy N°4.</p>
-      <p><a class="btn" href="#pu-erh-7571">Prophecy N°4, ripe pu-erh</a></p>
-    </div>
-    <div><p class="todo">Draft wording. Matteo and Javid: replace with your own table, your own words.</p></div>
-  </div>
-</section>'''
+</section>
 
-BROTHERS = '''
-<section class="view" id="v-brothers">
-  <div class="page-head">
-    <a class="crumb caps" href="#home">← Home</a>
-    <h1 class="grand">A prophet <em>and a brother.</em></h1>
-    <p>Prophet Javid is two brothers and a notebook. One is in China. One is in France. The tea travels between them.</p>
+<section class="sec" id="prophet">
+  <header class="sec-head">
+    <p class="caps"><span class="n">(4)</span>The prophet</p>
+    <h2>“The prophet himself.”</h2>
+  </header>
+  <div class="cols">
+    <figure class="who-pic"><img src="img/prophet-himself.jpg" alt="Someone with a shaved head drinking from a yellow mug, eyes closed, at a wooden table with a bowl of walnuts" width="720" height="720" loading="lazy" decoding="async">
+      <figcaption class="caps"><b>Fig. 1</b><span>As captioned on Instagram</span></figcaption></figure>
+    <div class="who-text">
+      <p class="big">Javid lives in China and chooses the tea. Matteo, the brother, is in France and posts it.</p>
+      <p>{todo("Two or three sentences in the brothers' own words: who Javid is, and the family story.")}</p>
+      <p>More of this on <a href="{IG_URL}">Instagram, @{IG}</a>.</p>
+    </div>
   </div>
-  <div class="prose">
-    <aside><!--portrait--><div class="photo tilt-l"><img src="img/portrait.jpg" alt="Someone wrapped in a brown blanket, drinking through a metal straw" loading="lazy" width="720" height="960"><figcaption class="hand">official portrait.</figcaption></div><!--/portrait--></aside>
-    <div>
-      <h2>Javid, the prophet</h2>
-      <p>Lives in China. Finds the tea, tastes it first, writes down what it is and sends over the ones worth the postage.</p>
-    </div>
-    <div>
-      <h2>Matteo, the brother</h2>
-      <p>Based in France. The face on Instagram. Answers the DMs, writes every label by hand and queues at the post office.</p>
-    </div>
-    <div>
-      <h2>The name</h2>
-      <p>Javid is a real first name and it belongs to the brother in China. The prophet part is about tea: Javid says you will like it, and then you do.</p>
-      <p>We are grand about the name and plain about the tea. If a tea is only fine, the notebook says so.</p>
-    </div>
-    <div>
-      <h2>A short glossary</h2>
-      <dl class="facts">
-        <div><dt>A prophecy</dt><dd>A tea Javid has picked. Numbered in the order they arrived.</dd></div>
-        <div><dt>Reading the leaves</dt><dd>Tasting a great deal of tea in China.</dd></div>
-        <div><dt>Followers</dt><dd>You, on Instagram. That is just what the button says.</dd></div>
-        <div><dt>The accounts dept.</dt><dd>One spreadsheet.</dd></div>
-      </dl>
-    </div>
-    <div><p class="todo">Draft wording. The family story goes here, in your words: where the family is from, how Javid ended up in China, why tea, and where the name Prophet comes from.</p></div>
-  </div>
-</section>'''
+</section>
+</div>'''
 
-ORDER = f'''
-<section class="view" id="v-order">
-  <div class="page-head">
-    <a class="crumb caps" href="#home">← Home</a>
-    <h1 class="grand">How to <em>get the tea.</em></h1>
-    <p>Plainly: you message us on Instagram, we tell you the total, you pay, we post it. Everything below is the detail.</p>
-    <p class="cta"><a class="btn" href="{IG_URL}">Message @{IG}</a></p>
-  </div>
-  <div class="prose">
-    <aside><p class="hand" style="font-size:40px;transform:rotate(-3deg)">no bots. two brothers. be patient with us.</p></aside>
-    <div>
-      <h2>The procedure</h2>
-      <dl class="facts">
-        <div><dt>1. Ask</dt><dd>Comment "tea" under any post, or DM us the prophecy numbers you want. We are <a href="{IG_URL}">@{IG}</a> on Instagram.</dd></div>
-        <div><dt>2. Total</dt><dd>We reply with what is in stock, the price and the postage. <span class="todo">Usual reply time: [to set]</span></dd></div>
-        <div><dt>3. Pay</dt><dd>PayPal (Goods and Services, so you are covered) or bank transfer. We send the details in the DM.</dd></div>
-        <div><dt>4. Post</dt><dd>Packed by hand and posted from France. <span class="todo">[tracked or not, to set]</span></dd></div>
-      </dl>
-    </div>
-    <div>
-      <h2>Where we post</h2>
-      <dl class="facts">
-        <div><dt>France</dt><dd><span class="todo">[postage, days]</span></dd></div>
-        <div><dt>Germany, Austria</dt><dd><span class="todo">[postage, days]</span></dd></div>
-        <div><dt>Rest of the EU</dt><dd>Ask us. Usually yes.</dd></div>
-      </dl>
-    </div>
-    <div>
-      <h2>If something is wrong</h2>
-      <p>Tell Matteo. Complaints go to the brother. For orders within the EU you have 14 days after delivery to change your mind and send it back unopened.</p>
-      <p><a class="btn ghost" href="#legal">The legal page</a></p>
-    </div>
-  </div>
-</section>'''
+
+# =====================================================================
+# The legal pages
+# =====================================================================
+# English drafts written on 17 Dec 2026 in the thread "Set up website, shop and business basics"
+# (project file business-setup/legal-pages-draft.md). Not legal advice. French consumers are
+# entitled to these in French, so a French version is needed before the password comes off.
+COMPANY = (f'{todo("company name")}, EURL with a capital of {todo("amount")} €, registered office {todo("address")}, '
+           f'RCS {todo("town")} {todo("SIREN number")}, VAT no. {todo("FR…")}')
+
+
+def doc(view, label, title, lede, sections):
+    body = "".join(f'<section class="doc-sec"><h2>{h}</h2><div>{c}</div></section>' for h, c in sections)
+    return f'''
+<div class="view" id="v-{view}">
+<article class="doc">
+  <header class="doc-head"><p class="caps">{label}</p><h1>{title}</h1><p class="lede">{lede}</p></header>
+  {body}
+</article>
+</div>'''
+
+
+FRENCH_NEEDED = f'English draft. A French version is needed before the site opens to the public {todo("French version")}.'
+
+TERMS = doc("terms", "The small print", "Terms of sale", FRENCH_NEEDED, [
+    ("Seller", f"<p>{COMPANY}. Contact: {EMAIL_SHOWN}, Instagram <a href=\"{IG_URL}\">@{IG}</a>. Trading as Prophet Javid.</p>"),
+    ("Scope", "<p>These terms apply to every order placed with Prophet Javid by a consumer. Placing an order means accepting them.</p>"),
+    ("Products", "<p>Loose and pressed teas, sold in their original packaging. Each tea is shown with its name, origin, net weight and harvest year where known. The only ingredient is tea, with jasmine flower or tangerine peel where the name says so. No known allergens. Photos are real, but colours and leaves vary.</p>"),
+    ("Pre-orders", f"<p>A pre-order is a request, not a sale. You fill in the slip on the website, which opens an email to {EMAIL_SHOWN} with your order written out, and you send it. We reply by email with what is available, the total including VAT and postage, the estimated dispatch date and how to pay. The sale is made when you accept that total and we receive payment. We confirm the order by email.</p>"),
+    ("Prices", "<p>In euros, including French VAT. Postage is added and shown before you pay. The price that applies is the one confirmed in our reply.</p>"),
+    ("Payment", f"<p>By {todo('PayPal or bank transfer')}, in full before dispatch. If payment is not received within {todo('7')} days, the pre-order lapses.</p>"),
+    ("Delivery", f"<p>We ship to France, Germany and Austria {todo('other countries')}. Dispatch within {todo('X')} days of payment, or on the date we confirmed. Delivery by {todo('carrier')} with tracking. If delivery is more than 30 days late, you may cancel and be refunded in full.</p>"),
+    ("Right of withdrawal", "<p>You may withdraw within 14 days of receiving the order, without giving a reason, using the <a href=\"#withdrawal\">withdrawal form</a> or any clear statement. Return the goods within 14 days at your own cost. We refund the full amount, including the cheapest standard postage, within 14 days of your withdrawal, by the payment method you used, and may wait until the goods are back.</p><p>Exception: sealed tea that has been unsealed after delivery cannot be returned, for health and hygiene reasons (Code de la consommation, art. L221-28, 5°).</p>"),
+    ("Damaged or wrong items", f"<p>Tell us within {todo('7')} days with a photo and we replace or refund. The legal guarantee of conformity (Code de la consommation, art. L217-3 and following) and the guarantee against hidden defects (Code civil, art. 1641 and following) apply.</p>"),
+    ("Personal data", "<p>See the <a href=\"#privacy\">privacy page</a>.</p>"),
+    ("Disputes", f"<p>French law applies. Contact us first. You may also use a consumer mediator: {todo('name and website of the mediator')}. Customers in other EU countries can also use their local courts.</p>"),
+])
+
+PRIVACY = doc("privacy", "The small print", "Privacy", FRENCH_NEEDED, [
+    ("Who", f"<p>{todo('company name')} (Prophet Javid), {todo('address')}, {EMAIL_SHOWN}, is responsible for your data.</p>"),
+    ("This website", "<p>This website collects no personal data, sets no cookies and uses no analytics. The slip is filled in on your own device and is gone when you close the page."
+                     + (" The site stores one note in your own browser, to remember that you entered the site password." if GATE else "") + "</p>"),
+    ("When you order", "<p>When you order by email or by Instagram message, we use your name, email address, messages, delivery name and address, and the payment details we receive when you pay. We use them only to handle your order, deliver it and keep our accounts.</p>"),
+    ("Legal basis", "<p>Performing your order (contract), and our legal duty to keep accounting records.</p>"),
+    ("Shared with", f"<p>The carrier {todo('Mondial Relay or La Poste')}, our bank or payment service {todo('PayPal or bank transfer')}, our accountant, our email provider {todo('provider')}, and Meta (Instagram) if you write to us there.</p>"),
+    ("Kept for", "<p>Order and invoice records: 10 years (French accounting law). Order emails: with the order records. Other emails and messages: up to 3 years after our last contact.</p>"),
+    ("Your rights", f"<p>Access, correction, deletion, restriction, objection and portability. Write to {EMAIL_SHOWN}. You can complain to the CNIL (cnil.fr).</p>"),
+])
+
+WITHDRAWAL = doc("withdrawal", "The small print", "Withdrawal form", "Fill this in and send it only if you want to withdraw from your order. " + FRENCH_NEEDED, [
+    ("To", f"<p>{todo('company name')}, {todo('address')}, {EMAIL_SHOWN}</p>"),
+    ("Notice", "<p>I hereby give notice that I withdraw from my contract for the sale of the following goods:</p>"
+               '<div class="form-lines"><p>Ordered on:</p><p>Received on:</p><p>Goods:</p><p>Name:</p><p>Address:</p><p>Date:</p><p>Signature (only if sent on paper):</p></div>'),
+])
 
 LEGAL = f'''
-<section class="view" id="v-legal">
-  <div class="page-head">
-    <a class="crumb caps" href="#home">← Home</a>
-    <h1 class="grand">Mentions <em>légales.</em></h1>
-    <p>The one page where nobody is allowed to joke. This is a skeleton for an EURL based in France. Fill in the brackets, then have it checked.</p>
-  </div>
-  <div class="prose" lang="fr">
-    <div>
-      <h2>Éditeur du site</h2>
-      <dl class="facts">
-        <div><dt>Site</dt><dd>{DOMAIN}</dd></div>
-        <div><dt>Société</dt><dd class="todo">[dénomination sociale], EURL au capital de [montant] €</dd></div>
-        <div><dt>Siège social</dt><dd class="todo">[adresse du siège]</dd></div>
-        <div><dt>Immatriculation</dt><dd class="todo">RCS [ville] [numéro SIREN]</dd></div>
-        <div><dt>TVA</dt><dd class="todo">[numéro de TVA intracommunautaire, ou « TVA non applicable, art. 293 B du CGI » en franchise en base]</dd></div>
-        <div><dt>Contact</dt><dd class="todo">[e-mail, téléphone]</dd></div>
-        <div><dt>Directeur de la publication</dt><dd class="todo">[Prénom Nom, gérant]</dd></div>
-        <div><dt>Hébergeur</dt><dd>GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis. support.github.com <span class="todo">[adresse et contact de l'hébergeur à vérifier]</span></dd></div>
-      </dl>
-    </div>
-    <div>
-      <h2>Vente et rétractation</h2>
-      <p>Prix en euros. Les frais d'envoi sont indiqués avant le paiement. Vous disposez de 14 jours après réception pour vous rétracter, sans motif. <span class="todo">[adresse de retour, modèle de formulaire, médiateur de la consommation]</span></p>
-    </div>
-    <div>
-      <h2>Données personnelles</h2>
-      <p>Nous utilisons votre nom, votre adresse et votre e-mail uniquement pour traiter et expédier votre commande. <span class="todo">[durée de conservation, droits RGPD, contact]</span></p>
-    </div>
-    <div>
-      <h2>Étiquetage</h2>
-      <p>Chaque thé est vendu avec une étiquette dans la langue du pays de livraison : dénomination, origine, poids net, lot, date de durabilité minimale et nos coordonnées. <span class="todo">[à valider]</span></p>
-    </div>
-  </div>
-</section>'''
+<div class="view" id="v-legal">
+<article class="doc" lang="fr">
+  <header class="doc-head"><p class="caps">The small print</p><h1>Mentions légales</h1>
+    <p class="lede" lang="en">A skeleton for an EURL based in France. Fill in the brackets, then have it checked.</p></header>
+  <section class="doc-sec"><h2>Éditeur du site</h2><div>
+    <dl class="facts">
+      <div><dt>Site</dt><dd>{DOMAIN}</dd></div>
+      <div><dt>Société</dt><dd>{todo("dénomination sociale")}, EURL au capital de {todo("montant")} €</dd></div>
+      <div><dt>Siège social</dt><dd>{todo("adresse du siège")}</dd></div>
+      <div><dt>Immatriculation</dt><dd>RCS {todo("ville")} {todo("numéro SIREN")}</dd></div>
+      <div><dt>TVA intracommunautaire</dt><dd>{todo("FR + 11 chiffres")}</dd></div>
+      <div><dt>Contact</dt><dd>{EMAIL_SHOWN} {todo("téléphone")}</dd></div>
+      <div><dt>Directeur de la publication</dt><dd>{todo("Prénom Nom, gérant")}</dd></div>
+      <div><dt>Hébergeur</dt><dd>GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis. support.github.com {todo("adresse et contact de l'hébergeur à vérifier")}</dd></div>
+    </dl></div></section>
+  <section class="doc-sec"><h2>Vente</h2><div>
+    <p>Prix en euros, TVA française comprise. Les frais d'envoi sont indiqués avant le paiement. Les conditions de vente, le droit de rétractation et les données personnelles ont chacun leur page : <a href="#terms" lang="en">Terms of sale</a>, <a href="#withdrawal" lang="en">Withdrawal form</a>, <a href="#privacy" lang="en">Privacy</a>.</p>
+    <p>Médiateur de la consommation : {todo("nom et site du médiateur")}.</p></div></section>
+  <section class="doc-sec"><h2>Étiquetage</h2><div>
+    <p>Chaque thé est vendu avec une étiquette dans la langue du pays de livraison : dénomination, origine, poids net, lot, date de durabilité minimale et nos coordonnées. {todo("à valider")}</p></div></section>
+</article>
+</div>'''
+
+NOT_FOUND = '''
+<div class="view on" id="v-404">
+<section class="lost">
+  <p class="caps">Page not found</p>
+  <h1>This page was not foretold.</h1>
+  <p>Whatever was here has moved, or it never existed. The teas are still where we left them.</p>
+  <a class="btn" href="#teas">See the teas</a>
+</section>
+</div>'''
 
 # =====================================================================
 # Putting the pages together
 # =====================================================================
-
-VIEWS = {"home": HOME, "teas": TEAS_VIEW}
-for _i, _t in enumerate(TEAS):
-    VIEWS[_t["id"]] = tea_view(_i, _t)
-VIEWS.update({"labels": LABELS, "persian-table": PERSIAN, "brothers": BROTHERS, "order": ORDER, "legal": LEGAL})
+VIEWS = {"home": HOME, "terms": TERMS, "privacy": PRIVACY, "withdrawal": WITHDRAWAL, "legal": LEGAL}
 assert list(VIEWS) == list(ROUTES), "every view needs a route, in the same order"
 
 # Title and description of each page on the real site: what search engines and link previews show.
 META = {
-    "home": ("Prophet Javid: Chinese tea, chosen by one brother, posted by the other",
-             "Chinese tea chosen by Javid in China and posted by his brother from France. Nine teas, every label read aloud. Order by Instagram message."),
-    "teas": ("The teas: white tea and pu-erh from China | Prophet Javid",
-             "Nine Chinese teas, numbered and priced: pressed white teas from Fujian and pu-erh cakes from Yunnan, each with its handwritten notebook page."),
-    "labels": ("Chinese tea labels, read aloud | Prophet Javid",
-               "What the Chinese words on a tea tin mean, one at a time, and how to read a pu-erh number such as 7571."),
-    "persian-table": ("The Persian tea table | Prophet Javid",
-                      "A small glass, a stick of nabat or a sugar cube, and Chinese tea served the Persian way."),
-    "brothers": ("The brothers | Prophet Javid",
-                 "Prophet Javid is two brothers and a notebook. Javid is in China and finds the tea. Matteo is in France and posts it."),
-    "order": ("How to order | Prophet Javid",
-              f"There is no web shop. Message @{IG} on Instagram, pay by PayPal or bank transfer, and the tea is posted from France."),
-    "legal": ("Mentions légales | Prophet Javid",
-              "Mentions légales, conditions de vente, droit de rétractation et données personnelles."),
+    "home": ("Prophet Javid: Chinese tea by Javid. Pre-order now",
+             "Pressed white teas from Fuding and pu'er from Yunnan, chosen by Javid in China and posted from France. Pick your teas and send the pre-order by email."),
+    "terms": ("Terms of sale | Prophet Javid", "How pre-orders, prices, payment, delivery and withdrawal work at Prophet Javid."),
+    "privacy": ("Privacy | Prophet Javid", "The website collects nothing. What we use when you order by email, and for how long."),
+    "withdrawal": ("Withdrawal form | Prophet Javid", "The form to withdraw from an order within 14 days."),
+    "legal": ("Mentions légales | Prophet Javid", "Mentions légales du site prophetjavid.com."),
 }
-for _t in TEAS:
-    META[_t["id"]] = (f'{_t["name"]}, {_t["year"]} | Prophet Javid',
-                      f'{_t["kind"]} from {_t["origin"]}, China. {_t["weight"]}. {_t["taste"]} Brewing notes typed up from the handwritten card.')
 
-
-def bar(current=None):
-    def a(view, label):
-        cur = ' aria-current="page"' if view == current else ""
-        return f'<a href="#{view}"{cur}>{label}</a>'
-    return f'''<header class="bar">
-  <nav class="left" aria-label="Main">{a("teas", "The teas")}{a("labels", "The label")}{a("persian-table", "The table")}</nav>
-  <a class="seal" href="#home" aria-label="Prophet Javid, home">PJ</a>
-  <nav class="right" aria-label="More">{a("brothers", "The brothers")}{a("order", "How to order")}</nav>
+BAR = f'''<a class="caps skip" href="#main">Skip to the page</a>
+<header class="bar">
+  <nav aria-label="Main"><a class="caps name" href="#home">Prophet Javid</a><a class="caps" href="#teas">Teas <span class="n">({len(TEAS) + len(MORE)})</span></a><a class="caps" href="#how">How it works</a><a class="caps" href="#prophet">The prophet</a></nav>
+  <a class="seal" href="#home" aria-label="Prophet Javid, to the top of the pre-order page"><img src="img/javid-seal.jpg" alt="" width="36" height="36"></a>
+  <a class="caps bar-r" href="#slip">Pre-order<span class="n" data-count>(0)</span></a>
 </header>'''
 
-
 FOOTER = f'''<footer>
-  {WORDMARK}
-  <div class="cols">
-    <div><a href="#teas">The teas</a><a href="#labels">Chinese tea, read aloud</a><a href="#persian-table">The Persian tea table</a></div>
-    <div><a href="#brothers">The brothers</a><a href="#order">How to order and shipping</a><a href="#legal">Mentions légales</a></div>
-    <div><span>{DOMAIN}</span><a href="{IG_URL}">Instagram: @{IG}</a><span>Tea from China. Post from France.</span></div>
+  <div class="foot-say"><p>Pre-orders are open. <a href="#slip">Fill in the slip</a>, or say hello on <a href="{IG_URL}">Instagram</a>.</p></div>
+  <div class="foot-cols">
+    <div><span class="caps">Prophet Javid</span><span>Tea from China.</span><span>Posted from France.</span></div>
+    <div><span class="caps">Write</span><span>{EMAIL_SHOWN}</span><a href="{IG_URL}">Instagram: @{IG}</a></div>
+    <div><span class="caps">The small print</span><a href="#terms">Terms of sale</a><a href="#privacy">Privacy</a><a href="#withdrawal">Withdrawal form</a><a href="#legal">Mentions légales</a></div>
+    <div><span class="caps">Prices</span><span>Prices include French VAT. Postage is quoted with your order before you pay.</span></div>
   </div>
-  <p class="fine">Prophet Javid &amp; brother.</p>
-</footer>'''
+</footer>
+<a class="caps orderbar" href="#slip"><span data-bar>0 teas on the slip</span><span>Send it</span></a>'''
 
-DRAFT_NOTE = '<p class="draft">draft 1. prices and wording not final.</p>'
+DRAFT_NOTE = '<p class="draft">Draft 2 · prices and wording not final</p>'
 
 # The two fonts every page needs straight away. All fonts are served from fonts/, none from Google.
 FONT_PRELOADS = "".join(
     f'<link rel="preload" href="fonts/{f}" as="font" type="font/woff2" crossorigin>\n'
-    for f in ("instrument-serif-400-latin.woff2", "courier-prime-400-latin.woff2"))
-
-NOT_FOUND = '''
-<section class="view on" id="v-404">
-  <div class="page-head">
-    <a class="crumb caps" href="#home">← Home</a>
-    <h1 class="grand">This page <em>was not foretold.</em></h1>
-    <p>Whatever was here has moved, or it never existed. The teas are still where we left them.</p>
-    <p class="cta"><a class="btn" href="#teas">See the teas</a></p>
-  </div>
-</section>'''
-
-
-PORTRAIT_PENDING = '<p class="hand" style="font-size:40px;transform:rotate(-3deg)">official portrait pending. the brothers are shy.</p>'
+    for f in ("shippori-mincho-400-latin.woff2", "courier-prime-400-latin.woff2"))
 
 
 # ---------------------------------------------------------------------
@@ -600,18 +463,16 @@ def gate_check(password, salt=None, rounds=None):
 GATE_HEAD = '''<style>
 html:not(.open) body > :not(#gate) { display: none !important; }
 html.open #gate { display: none; }
-#gate { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 28px 22px; }
-#gate form { width: min(100%, 430px); text-align: center; }
-#gate .seal { margin: 0 auto 30px; }
-#gate h1 { font-size: 0; }
-#gate .wordmark { color: var(--ink); }
-#gate p { margin-top: 20px; text-wrap: balance; }
-#gate label { display: block; margin-top: 34px; text-align: left; padding-left: 18px; color: var(--ink); }
-#gate .row { display: flex; gap: 10px; margin-top: 8px; }
-#gate input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 12px 18px 10px; border: 1.5px solid var(--ink); border-radius: 999px; background: #fff; color: var(--text); }
-#gate input:focus-visible, #gate .btn:focus-visible { outline: 3px solid var(--saffron); outline-offset: 2px; }
-#gate .msg { min-height: 1.55em; margin-top: 14px; color: var(--tea); }
-#gate .ig { margin-top: 26px; font-size: 14px; color: var(--muted); }
+#gate { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 28px 20px; }
+#gate form { width: min(100%, 400px); text-align: center; }
+#gate .seal img { width: 88px; height: 88px; margin: 0 auto; }
+#gate h1 { margin-top: 22px; font: 400 11px/1.55 var(--mono); letter-spacing: 0.2em; text-transform: uppercase; }
+#gate .say { margin-top: 26px; font-size: 23px; line-height: 1.35; text-wrap: balance; }
+#gate label { display: block; margin-top: 36px; text-align: left; }
+#gate .row { display: flex; margin-top: 8px; }
+#gate input { flex: 1; min-width: 0; height: 48px; padding: 2px 14px 0; border: 1px solid var(--ink); border-right: 0; border-radius: 0; background: var(--sheet); font: 400 16px/1 var(--mono); }
+#gate .msg { min-height: 1.6em; margin-top: 14px; font: 400 14px/1.6 var(--mono); }
+#gate .ig { margin-top: 20px; font-size: 15px; color: var(--ink-2); }
 </style>
 <script>try{if(localStorage.getItem("pj-gate")==="@@HASH@@")document.documentElement.classList.add("open")}catch(e){}</script>
 '''
@@ -620,9 +481,9 @@ html.open #gate { display: none; }
 # remembers a right answer in this browser, and then takes the password box away.
 GATE_BODY = '''<div id="gate">
   <form>
-    <span class="seal" aria-hidden="true">PJ</span>
-    <h1>@@WORDMARK@@</h1>
-    <p>Not open yet. If you have the password, come in.</p>
+    <span class="seal" aria-hidden="true"><img src="img/javid-seal.jpg" alt="" width="88" height="88"></span>
+    <h1>Prophet Javid</h1>
+    <p class="say">Not open yet. If you have the password, come in.</p>
     <label class="caps" for="gate-pw">Password</label>
     <div class="row">
       <input id="gate-pw" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="gate-msg" required autofocus>
@@ -709,34 +570,29 @@ def gate_parts():
         return "", ""
     def fill(part):
         return (part.replace("@@HASH@@", GATE_HASH).replace("@@SALT@@", GATE_SALT)
-                .replace("@@ROUNDS@@", str(GATE_ROUNDS)).replace("@@WORDMARK@@", WORDMARK)
-                .replace("@@IG_URL@@", IG_URL).replace("@@IG@@", IG))
+                .replace("@@ROUNDS@@", str(GATE_ROUNDS)).replace("@@IG_URL@@", IG_URL).replace("@@IG@@", IG))
     return fill(GATE_HEAD), fill(GATE_BODY)
 
 
-def finish(doc, public=False):
+def finish(doc):
     """Last touches shared by both outputs."""
-    if public and not PORTRAIT_OK:      # the real site waits for a yes on the portrait
-        doc = re.sub(r"<!--portrait-->.*?<!--/portrait-->", PORTRAIT_PENDING, doc, flags=re.S)
-    doc = doc.replace("<!--portrait-->", "").replace("<!--/portrait-->", "")
-    # mark the Chinese text as Chinese so browsers pick the right glyphs
-    return doc.replace('class="zh"', 'class="zh" lang="zh-Hans"')
+    return doc
 
 
 def open_items():
-    """What still has to be settled before the site is final: anything in [brackets], notes to the brothers, draft prices."""
+    """What still has to be settled before the site is final: anything in [brackets] and the draft prices."""
     found = []
     for view, body in VIEWS.items():
-        for m in re.finditer(r'<p class="todo">(.*?)</p>', body, re.S):
-            note = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", m.group(1)))).strip()
-            found.append((view, "note to the brothers: " + note[:70] + ("..." if len(note) > 70 else "")))
         text = html.unescape(re.sub(r"<[^>]+>", " ", body))
+        seen = set()
         for m in re.finditer(r"\[[^\]]+\]", text):
-            found.append((view, m.group(0)))
+            if m.group(0) not in seen:
+                seen.add(m.group(0))
+                found.append((view, m.group(0)))
     if not PRICES_FINAL:
-        found.append(("teas", 'prices are still marked "draft price" (set PRICES_FINAL = True when confirmed)'))
-    if not PORTRAIT_OK:
-        found.append(("brothers", "the portrait photo is held back until Matteo says who it is (PORTRAIT_OK)"))
+        found.append(("home", 'prices and sizes are still marked "draft price" (set PRICES_FINAL = True when confirmed)'))
+    if not ORDER_EMAIL:
+        found.append(("home", "no address for pre-orders yet (ORDER_EMAIL): the email opens with an empty To line"))
     return found
 
 
@@ -750,14 +606,14 @@ def preview():
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prophet Javid</title>
-<meta name="claude:search" content="First draft of the Prophet Javid website, a small brand selling Chinese loose tea from an Instagram account. It has a home page, a numbered list of nine teas, a page for each of four teas with photos of handwritten notebook cards, a guide to reading Chinese tea labels, and pages on ordering and legal details. White linen, biro blue, saffron, with a big serif wordmark and typewriter text.">
-<meta name="description" content="Prophet Javid: Chinese tea chosen by one brother in China and posted by the other from France. Nine teas, every label read aloud.">
+<meta name="claude:search" content="Second draft of the Prophet Javid website: a quiet pre-order page for Chinese tea sold by two brothers. White paper, biro-blue type, a handwritten Javid lit by tea light, a Bashō haiku in Japanese, nine numbered teas with plus and minus buttons, and a slip that writes the pre-order as an email. Legal pages for terms of sale, privacy, withdrawal and mentions légales.">
+<meta name="description" content="Prophet Javid: Chinese tea chosen by Javid in China and posted from France. Pick your teas and send the pre-order by email.">
 {FONT_PRELOADS}<link rel="stylesheet" href="css/site.css">
 <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
-{bar()}
-<main>
+{BAR}
+<main id="main" tabindex="-1">
 {"".join(VIEWS.values())}
 </main>
 {FOOTER}
@@ -773,18 +629,24 @@ def preview():
 # ---------------------------------------------------------------------
 # Output 2: the real site, one page per view
 # ---------------------------------------------------------------------
-def localise(doc, root):
+def localise(doc, root, view):
     """Turn the preview's #hash links and asset paths into real addresses, starting from `root`."""
     def link(m):
-        return f'href="{root}{ROUTES[m.group(1)]}"' if m.group(1) in ROUTES else m.group(0)
+        name = m.group(1)
+        if name in ROUTES:
+            return f'href="{root}{ROUTES[name]}"'
+        if name in ANCHORS and view != "home":       # a place on the pre-order page, seen from another page
+            return f'href="{root}#{name}"'
+        return m.group(0)
     doc = re.sub(r'href="#([a-z0-9-]+)"', link, doc)
     return re.sub(r'(src|href)="(img|css|js|fonts)/', rf'\1="{root}\2/', doc)
 
 
-def live_page(title, desc, body, root, url=None, current=None, draft=False, index=True, extra_head=""):
+def live_page(title, desc, body, root, view, url=None, draft=False, index=True, extra_head=""):
     canonical = f'<link rel="canonical" href="{url}">\n<meta property="og:url" content="{url}">\n' if url else ""
     robots = "" if index else '<meta name="robots" content="noindex">\n'
     gate_head, gate_body = gate_parts()
+    body = body.replace('class="view"', 'class="view on"', 1)      # the one view of this page is the one that shows
     doc = f'''<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -801,13 +663,12 @@ def live_page(title, desc, body, root, url=None, current=None, draft=False, inde
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{root}favicon.ico" sizes="32x32">
-<link rel="icon" href="{root}favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{root}apple-touch-icon.png">
 {FONT_PRELOADS}<link rel="stylesheet" href="css/site.css">
 {gate_head}{extra_head}</head>
 <body>
-{gate_body}{bar(current)}
-<main>
+{gate_body}{BAR}
+<main id="main" tabindex="-1">
 {body}
 </main>
 {FOOTER}
@@ -816,33 +677,39 @@ def live_page(title, desc, body, root, url=None, current=None, draft=False, inde
 </body>
 </html>
 '''
-    return finish(localise(doc, root), public=True)
+    return finish(localise(doc, root, view))
 
 
 def live():
     out = HERE / "docs"
     if out.exists():
         shutil.rmtree(out)          # docs/ only ever holds what this script writes
-    todo = open_items()
-    draft = bool(todo)
+    todo_list = open_items()
+    draft = bool(todo_list)
     about = json.dumps({"@context": "https://schema.org", "@type": "Organization", "name": "Prophet Javid",
                         "url": SITE, "logo": SITE + "apple-touch-icon.png", "sameAs": [IG_URL]}, ensure_ascii=False)
+    pages = []
     for view, body in VIEWS.items():
         title, desc = META[view]
         folder = out / ROUTES[view]
         folder.mkdir(parents=True, exist_ok=True)
-        (folder / "index.html").write_text(live_page(
-            title, desc, body, root="../" * ROUTES[view].count("/") or "./", url=SITE + ROUTES[view],
-            current="teas" if view in BY_ID else view, draft=draft, index=not draft and not GATE,
-            extra_head=f'<script type="application/ld+json">{about}</script>\n' if view == "home" else ""), encoding="utf-8")
+        page = live_page(title, desc, body, root="../" * ROUTES[view].count("/") or "./", view=view, url=SITE + ROUTES[view],
+                         draft=draft, index=not draft and not GATE,
+                         extra_head=f'<script type="application/ld+json">{about}</script>\n' if view == "home" else "")
+        (folder / "index.html").write_text(page, encoding="utf-8")
+        pages.append(page)
     # The page shown for an address that does not exist. It can be served from any depth, so its links start at "/".
-    (out / "404.html").write_text(live_page(
-        "Page not found | Prophet Javid", "This page does not exist.", NOT_FOUND, root="/", draft=draft, index=False), encoding="utf-8")
-    for folder in ("css", "js", "img", "fonts"):
+    lost = live_page("Page not found | Prophet Javid", "This page does not exist.", NOT_FOUND, root="/", view="404", draft=draft, index=False)
+    (out / "404.html").write_text(lost, encoding="utf-8")
+    pages.append(lost)
+    for folder in ("css", "js", "fonts"):
         shutil.copytree(HERE / folder, out / folder)
-    if not PORTRAIT_OK:
-        (out / "img" / "portrait.jpg").unlink(missing_ok=True)
-    for f in ("favicon.ico", "favicon.svg", "apple-touch-icon.png"):
+    # Only the pictures the pages use, plus the one for link previews. Anything else in img/ stays behind.
+    used = set(re.findall(r'img/([A-Za-z0-9._-]+\.(?:jpg|png|svg))', "".join(pages))) | {"og.jpg"}
+    (out / "img").mkdir()
+    for name in sorted(used):
+        shutil.copy2(HERE / "img" / name, out / "img" / name)
+    for f in ("favicon.ico", "apple-touch-icon.png"):
         shutil.copy2(HERE / f, out / f)
     # GitHub Pages: the address this folder is served at, and "serve the files as they are".
     (out / "CNAME").write_text(DOMAIN + "\n", encoding="utf-8")
@@ -851,21 +718,21 @@ def live():
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
                                      f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n', encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}sitemap.xml\n", encoding="utf-8")
-    return todo
+    return todo_list
 
 
 if __name__ == "__main__":
     size = preview()
-    todo = live()
+    todo_list = live()
     print(f"index.html   the one-page preview, {size // 1024} KB")
     print(f"docs/        the real site, {len(VIEWS)} pages plus 404.html, sitemap.xml and robots.txt")
-    if todo:
-        print(f"\nNot final yet: {len(todo)} things are still open. Until they are settled, the real pages keep")
-        print("the draft sticker and tell search engines not to list them.")
-        for view, what in todo:
-            print(f"  {view:14} {what}")
+    if todo_list:
+        print(f"\nNot final yet: {len(todo_list)} things are still open. Until they are settled, the real pages keep")
+        print("the draft tag and tell search engines not to list them.")
+        for view, what in todo_list:
+            print(f"  {view:12} {what}")
     else:
-        print("\nNothing is open. The real pages have no draft sticker" + ("." if GATE else " and can be listed by search engines."))
+        print("\nNothing is open. The real pages have no draft tag" + ("." if GATE else " and can be listed by search engines."))
     if GATE:
         print("\nThe password page is ON (GATE = True): every real page asks for the password first and stays")
         print("out of search engines. It is a curtain, not a lock: the pages are still in the files.")

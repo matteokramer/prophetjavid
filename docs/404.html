@@ -15,35 +15,32 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preload" href="/fonts/instrument-serif-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/shippori-mincho-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/courier-prime-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/site.css">
 <style>
 html:not(.open) body > :not(#gate) { display: none !important; }
 html.open #gate { display: none; }
-#gate { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 28px 22px; }
-#gate form { width: min(100%, 430px); text-align: center; }
-#gate .seal { margin: 0 auto 30px; }
-#gate h1 { font-size: 0; }
-#gate .wordmark { color: var(--ink); }
-#gate p { margin-top: 20px; text-wrap: balance; }
-#gate label { display: block; margin-top: 34px; text-align: left; padding-left: 18px; color: var(--ink); }
-#gate .row { display: flex; gap: 10px; margin-top: 8px; }
-#gate input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 12px 18px 10px; border: 1.5px solid var(--ink); border-radius: 999px; background: #fff; color: var(--text); }
-#gate input:focus-visible, #gate .btn:focus-visible { outline: 3px solid var(--saffron); outline-offset: 2px; }
-#gate .msg { min-height: 1.55em; margin-top: 14px; color: var(--tea); }
-#gate .ig { margin-top: 26px; font-size: 14px; color: var(--muted); }
+#gate { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 28px 20px; }
+#gate form { width: min(100%, 400px); text-align: center; }
+#gate .seal img { width: 88px; height: 88px; margin: 0 auto; }
+#gate h1 { margin-top: 22px; font: 400 11px/1.55 var(--mono); letter-spacing: 0.2em; text-transform: uppercase; }
+#gate .say { margin-top: 26px; font-size: 23px; line-height: 1.35; text-wrap: balance; }
+#gate label { display: block; margin-top: 36px; text-align: left; }
+#gate .row { display: flex; margin-top: 8px; }
+#gate input { flex: 1; min-width: 0; height: 48px; padding: 2px 14px 0; border: 1px solid var(--ink); border-right: 0; border-radius: 0; background: var(--sheet); font: 400 16px/1 var(--mono); }
+#gate .msg { min-height: 1.6em; margin-top: 14px; font: 400 14px/1.6 var(--mono); }
+#gate .ig { margin-top: 20px; font-size: 15px; color: var(--ink-2); }
 </style>
 <script>try{if(localStorage.getItem("pj-gate")==="ad0b8fbca009c33a829a57fd7522d6553640d9220a919d6c2fe27c0e9268ced4")document.documentElement.classList.add("open")}catch(e){}</script>
 </head>
 <body>
 <div id="gate">
   <form>
-    <span class="seal" aria-hidden="true">PJ</span>
-    <h1><svg class="wordmark" viewBox="0 0 1000 232" role="img" aria-label="Prophet Javid"><text x="0" y="170" font-size="218" textLength="1000" lengthAdjust="spacingAndGlyphs">Prophet Javid</text></svg></h1>
-    <p>Not open yet. If you have the password, come in.</p>
+    <span class="seal" aria-hidden="true"><img src="/img/javid-seal.jpg" alt="" width="88" height="88"></span>
+    <h1>Prophet Javid</h1>
+    <p class="say">Not open yet. If you have the password, come in.</p>
     <label class="caps" for="gate-pw">Password</label>
     <div class="row">
       <input id="gate-pw" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="gate-msg" required autofocus>
@@ -121,32 +118,34 @@ html.open #gate { display: none; }
   });
 })();
 </script>
+<a class="caps skip" href="#main">Skip to the page</a>
 <header class="bar">
-  <nav class="left" aria-label="Main"><a href="/teas/">The teas</a><a href="/chinese-tea-labels/">The label</a><a href="/persian-tea-table/">The table</a></nav>
-  <a class="seal" href="/" aria-label="Prophet Javid, home">PJ</a>
-  <nav class="right" aria-label="More"><a href="/brothers/">The brothers</a><a href="/order/">How to order</a></nav>
+  <nav aria-label="Main"><a class="caps name" href="/">Prophet Javid</a><a class="caps" href="/#teas">Teas <span class="n">(9)</span></a><a class="caps" href="/#how">How it works</a><a class="caps" href="/#prophet">The prophet</a></nav>
+  <a class="seal" href="/" aria-label="Prophet Javid, to the top of the pre-order page"><img src="/img/javid-seal.jpg" alt="" width="36" height="36"></a>
+  <a class="caps bar-r" href="/#slip">Pre-order<span class="n" data-count>(0)</span></a>
 </header>
-<main>
+<main id="main" tabindex="-1">
 
-<section class="view on" id="v-404">
-  <div class="page-head">
-    <a class="crumb caps" href="/">← Home</a>
-    <h1 class="grand">This page <em>was not foretold.</em></h1>
-    <p>Whatever was here has moved, or it never existed. The teas are still where we left them.</p>
-    <p class="cta"><a class="btn" href="/teas/">See the teas</a></p>
-  </div>
+<div class="view on" id="v-404">
+<section class="lost">
+  <p class="caps">Page not found</p>
+  <h1>This page was not foretold.</h1>
+  <p>Whatever was here has moved, or it never existed. The teas are still where we left them.</p>
+  <a class="btn" href="/#teas">See the teas</a>
 </section>
+</div>
 </main>
 <footer>
-  <svg class="wordmark" viewBox="0 0 1000 232" role="img" aria-label="Prophet Javid"><text x="0" y="170" font-size="218" textLength="1000" lengthAdjust="spacingAndGlyphs">Prophet Javid</text></svg>
-  <div class="cols">
-    <div><a href="/teas/">The teas</a><a href="/chinese-tea-labels/">Chinese tea, read aloud</a><a href="/persian-tea-table/">The Persian tea table</a></div>
-    <div><a href="/brothers/">The brothers</a><a href="/order/">How to order and shipping</a><a href="/mentions-legales/">Mentions légales</a></div>
-    <div><span>prophetjavid.com</span><a href="https://www.instagram.com/prophetjavid/">Instagram: @prophetjavid</a><span>Tea from China. Post from France.</span></div>
+  <div class="foot-say"><p>Pre-orders are open. <a href="/#slip">Fill in the slip</a>, or say hello on <a href="https://www.instagram.com/prophetjavid/">Instagram</a>.</p></div>
+  <div class="foot-cols">
+    <div><span class="caps">Prophet Javid</span><span>Tea from China.</span><span>Posted from France.</span></div>
+    <div><span class="caps">Write</span><span><span class="todo">[order email address]</span></span><a href="https://www.instagram.com/prophetjavid/">Instagram: @prophetjavid</a></div>
+    <div><span class="caps">The small print</span><a href="/terms/">Terms of sale</a><a href="/privacy/">Privacy</a><a href="/withdrawal/">Withdrawal form</a><a href="/mentions-legales/">Mentions légales</a></div>
+    <div><span class="caps">Prices</span><span>Prices include French VAT. Postage is quoted with your order before you pay.</span></div>
   </div>
-  <p class="fine">Prophet Javid &amp; brother.</p>
 </footer>
-<p class="draft">draft 1. prices and wording not final.</p>
+<a class="caps orderbar" href="/#slip"><span data-bar>0 teas on the slip</span><span>Send it</span></a>
+<p class="draft">Draft 2 · prices and wording not final</p>
 <script src="/js/site.js"></script>
 </body>
 </html>
